@@ -11,7 +11,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
   template: `
     <div class="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
       <!-- Minimalist Topbar -->
-      <header class="sticky top-0 z-20 border-b border-[#E2E8F0] bg-white">
+      <header class="sticky top-0 z-20 border-b border-[#E2E8F0] bg-white print:hidden">
         <div class="mx-auto flex h-14 max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6">
           <!-- Left: Brand -->
           <div class="flex items-center gap-3">
@@ -71,7 +71,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
         </div>
       </header>
 
-      <main class="mx-auto flex w-full max-w-[1600px] flex-1 flex-col p-4 sm:p-5">
+      <main class="mx-auto flex w-full max-w-[1600px] flex-1 flex-col p-4 sm:p-5 print:max-w-none print:p-0">
         <router-outlet />
       </main>
     </div>

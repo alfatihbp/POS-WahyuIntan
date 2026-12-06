@@ -10,3 +10,28 @@ body {
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 4mm;
+  }
+
+  html,
+  body {
+    background-color: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #thermal-receipt-print-area {
+    width: 100% !important;
+    max-width: 72mm !important;
+    margin: 0 auto !important;
+    border: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace !important;
+    color: #000000 !important;
+  }
+}

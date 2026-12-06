@@ -6,7 +6,7 @@ import { ToastService } from '../../core/services/toast.service';
   standalone: true,
   template: `
     <div
-      class="pointer-events-none fixed top-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0"
+      class="pointer-events-none fixed top-4 right-4 z-50 flex w-full max-w-sm flex-col gap-2.5 px-4 sm:px-0 print:hidden"
       aria-live="polite"
     >
       @for (toast of toastService.toasts(); track toast.id) {

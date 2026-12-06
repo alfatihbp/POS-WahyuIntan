@@ -34,3 +34,38 @@ export interface Transaction {
   created_at?: string;
   updated_at?: string;
 }
+
+export interface CartItem {
+  product: Product;
+  quantity: number;
+}
+
+export interface CreateTransactionItemPayload {
+  product_id: number;
+  quantity: number;
+}
+
+export interface CreateTransactionPayload {
+  items: CreateTransactionItemPayload[];
+  discount: number;
+  tax: number;
+  payment_method: PaymentMethod;
+  amount_paid: number;
+}
+
+export interface TransactionQueryParams {
+  search?: string;
+  date?: string;
+  start_date?: string;
+  end_date?: string;
+  page?: number;
+  per_page?: number;
+}
+
+export interface PaginatedResponse<T> {
+  current_page: number;
+  data: T[];
+  last_page: number;
+  per_page: number;
+  total: number;
+}
