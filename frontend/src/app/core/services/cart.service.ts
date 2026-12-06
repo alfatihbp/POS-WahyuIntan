@@ -7,16 +7,36 @@ export interface CartMutationResult {
   reason?: 'out_of_stock' | 'exceeds_stock';
 }
 
+export interface HeldOrder {
+  id: string;
+  label: string;
+  items: CartItem[];
+  discount: number;
+  tax: number;
+  subtotal: number;
+  grandTotal: number;
+  totalItems: number;
+  createdAt: string;
+}
+
+const HELD_ORDERS_STORAGE_KEY = 'pos_wahyuintan_held_orders';
+
 @Injectable({
   providedIn: 'root',
 })
 export class CartService {
+  private readonly memoryFallback = new Map<string, string>();
   private readonly _items = signal<CartItem[]>([]);
   private readonly _rawDiscount = signal<number>(0);
   private readonly _tax = signal<number>(0);
+  private readonly _heldOrders = signal<HeldOrder[]>(this.loadHeldOrders());
+  private readonly _heldDrawerOpen = signal<boolean>(false);
 
   readonly items = this._items.asReadonly();
   readonly tax = this._tax.asReadonly();
+  readonly heldOrders = this._heldOrders.asReadonly();
+  readonly heldOrdersCount = computed(() => this._heldOrders().length);
+  readonly heldDrawerOpen = this._heldDrawerOpen.asReadonly();
 
   readonly totalItems = computed(() =>
     this._items().reduce((total, item) => total + item.quantity, 0),
@@ -117,9 +137,127 @@ export class CartService {
     return this._items().find((item) => item.product.id === productId)?.quantity ?? 0;
   }
 
+  holdCurrentOrder(label?: string): HeldOrder | null {
+    const currentItems = this._items();
+    if (currentItems.length === 0) {
+      return null;
+    }
+
+    const orderNumber = this._heldOrders().length + 1;
+    const trimmedLabel = label?.trim() ?? '';
+
+    const heldOrder: HeldOrder = {
+      id: `hold-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      label: trimmedLabel || `Pesanan #${orderNumber}`,
+      items: currentItems.map((item) => ({ ...item })),
+      discount: this.discount(),
+      tax: this._tax(),
+      subtotal: this.subtotal(),
+      grandTotal: this.grandTotal(),
+      totalItems: this.totalItems(),
+      createdAt: new Date().toISOString(),
+    };
+
+    const updated = [heldOrder, ...this._heldOrders()];
+    this._heldOrders.set(updated);
+    this.saveHeldOrders(updated);
+    this.clear();
+
+    return heldOrder;
+  }
+
+  resumeHeldOrder(id: string, latestProducts?: Product[]): HeldOrder | null {
+    const target = this._heldOrders().find((order) => order.id === id);
+    if (!target) {
+      return null;
+    }
+
+    const productMap = new Map((latestProducts ?? []).map((p) => [p.id, p]));
+    const restoredItems: CartItem[] = [];
+
+    for (const item of target.items) {
+      const latest = productMap.get(item.product.id) ?? item.product;
+      if (!latest.is_active || latest.stock <= 0) {
+        continue;
+      }
+      restoredItems.push({
+        product: latest,
+        quantity: Math.min(item.quantity, latest.stock),
+      });
+    }
+
+    this._items.set(restoredItems);
+    this._rawDiscount.set(target.discount);
+    this._tax.set(target.tax);
+
+    this.removeHeldOrder(id);
+    return target;
+  }
+
+  removeHeldOrder(id: string): void {
+    const updated = this._heldOrders().filter((order) => order.id !== id);
+    this._heldOrders.set(updated);
+    this.saveHeldOrders(updated);
+  }
+
+  clearHeldOrders(): void {
+    this._heldOrders.set([]);
+    this.saveHeldOrders([]);
+  }
+
+  openHeldDrawer(): void {
+    this._heldDrawerOpen.set(true);
+  }
+
+  closeHeldDrawer(): void {
+    this._heldDrawerOpen.set(false);
+  }
+
   clear(): void {
     this._items.set([]);
     this._rawDiscount.set(0);
     this._tax.set(0);
+  }
+
+  private getStorage(): Storage | null {
+    try {
+      if (
+        typeof globalThis.localStorage !== 'undefined' &&
+        typeof globalThis.localStorage.getItem === 'function'
+      ) {
+        return globalThis.localStorage;
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  private loadHeldOrders(): HeldOrder[] {
+    const storage = this.getStorage();
+    const raw = storage
+      ? storage.getItem(HELD_ORDERS_STORAGE_KEY)
+      : (this.memoryFallback.get(HELD_ORDERS_STORAGE_KEY) ?? null);
+
+    if (!raw) {
+      return [];
+    }
+
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? (parsed as HeldOrder[]) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private saveHeldOrders(orders: HeldOrder[]): void {
+    const serialized = JSON.stringify(orders);
+    const storage = this.getStorage();
+    if (storage) {
+      storage.setItem(HELD_ORDERS_STORAGE_KEY, serialized);
+    } else {
+      this.memoryFallback.set(HELD_ORDERS_STORAGE_KEY, serialized);
+    }
   }
 }

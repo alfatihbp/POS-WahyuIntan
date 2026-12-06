@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { LucideAngularModule, X } from 'lucide-angular';
 import { ApiResponse } from '../../../core/models/api-response.model';
 import { Product, StockMutationType } from '../../../core/models/product.model';
 import { ProductService } from '../../../core/services/product.service';
@@ -10,15 +11,15 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
 @Component({
   selector: 'app-stock-adjustment-modal',
   standalone: true,
-  imports: [ReactiveFormsModule, LoadingSpinnerComponent],
+  imports: [ReactiveFormsModule, LucideAngularModule, LoadingSpinnerComponent],
   template: `
     @if (product(); as targetProduct) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-[1px]"
+        class="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
         (click)="onBackdropClick($event)"
       >
         <div
-          class="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white"
+          class="animate-scale-in w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white"
           role="dialog"
           aria-modal="true"
           aria-labelledby="stock-modal-title"
@@ -34,14 +35,10 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
             <button
               type="button"
               (click)="closed.emit()"
-              class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+              class="rounded-lg p-1.5 text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-600 active:scale-[0.98]"
               aria-label="Tutup modal penyesuaian stok"
             >
-              <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path
-                  d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"
-                />
-              </svg>
+              <lucide-icon [img]="XIcon" [size]="18" [strokeWidth]="1.75" />
             </button>
           </div>
 
@@ -150,6 +147,8 @@ export class StockAdjustmentModalComponent {
   private readonly fb = inject(FormBuilder);
   private readonly productService = inject(ProductService);
   private readonly toastService = inject(ToastService);
+
+  protected readonly XIcon = X;
 
   readonly product = input<Product | null>(null);
   readonly closed = output<void>();

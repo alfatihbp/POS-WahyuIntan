@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ImagePlus, LucideAngularModule, X } from 'lucide-angular';
 import { ApiResponse } from '../../../core/models/api-response.model';
 import { Category, Product, ProductUpsertPayload } from '../../../core/models/product.model';
 import { ProductService } from '../../../core/services/product.service';
@@ -22,15 +23,15 @@ const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 @Component({
   selector: 'app-product-form-drawer',
   standalone: true,
-  imports: [ReactiveFormsModule, LoadingSpinnerComponent],
+  imports: [ReactiveFormsModule, LucideAngularModule, LoadingSpinnerComponent],
   template: `
     @if (open()) {
       <div
-        class="fixed inset-0 z-50 flex justify-end bg-slate-900/35 backdrop-blur-[1px]"
+        class="animate-fade-in fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-[2px]"
         (click)="onBackdropClick($event)"
       >
         <div
-          class="flex h-full w-full max-w-lg flex-col border-l border-[#E2E8F0] bg-white"
+          class="animate-slide-in-right flex h-full w-full max-w-lg flex-col border-l border-[#E2E8F0] bg-white"
           role="dialog"
           aria-modal="true"
           aria-labelledby="product-drawer-title"
@@ -52,14 +53,10 @@ const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
             <button
               type="button"
               (click)="closed.emit()"
-              class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+              class="rounded-lg p-1.5 text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-600 active:scale-[0.98]"
               aria-label="Tutup form produk"
             >
-              <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path
-                  d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"
-                />
-              </svg>
+              <lucide-icon [img]="XIcon" [size]="18" [strokeWidth]="1.75" />
             </button>
           </div>
 
@@ -121,19 +118,12 @@ const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
                       </div>
                     </div>
                   } @else {
-                    <svg
-                      class="mb-2 h-7 w-7 text-slate-400"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      stroke-width="1.5"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"
-                      />
-                    </svg>
+                    <lucide-icon
+                      [img]="ImagePlusIcon"
+                      [size]="26"
+                      [strokeWidth]="1.5"
+                      class="mb-2 text-slate-400"
+                    />
                     <p class="text-xs font-semibold text-slate-700">
                       Klik atau seret foto ke area ini
                     </p>
@@ -316,6 +306,9 @@ export class ProductFormDrawerComponent {
   private readonly productService = inject(ProductService);
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly XIcon = X;
+  protected readonly ImagePlusIcon = ImagePlus;
 
   readonly open = input<boolean>(false);
   readonly product = input<Product | null>(null);

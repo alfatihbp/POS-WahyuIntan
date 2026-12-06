@@ -44,6 +44,30 @@ describe('CartService & TransactionService', () => {
   afterEach(() => {
     httpMock.verify();
     cartService.clear();
+    cartService.clearHeldOrders();
+  });
+
+  it('holds and resumes orders with discount and latest stock clamping', () => {
+    expect(cartService.holdCurrentOrder('Empty')).toBeNull();
+
+    cartService.addItem(sampleProduct);
+    cartService.addItem(sampleProduct);
+    cartService.setDiscount(1000);
+
+    const held = cartService.holdCurrentOrder('Ibu Ani');
+    expect(held).not.toBeNull();
+    expect(held?.label).toBe('Ibu Ani');
+    expect(cartService.heldOrdersCount()).toBe(1);
+    expect(cartService.items().length).toBe(0);
+
+    // Resume with updated stock (stock dropped from 2 to 1)
+    const updatedProduct: Product = { ...sampleProduct, stock: 1 };
+    cartService.resumeHeldOrder(held!.id, [updatedProduct]);
+
+    expect(cartService.heldOrdersCount()).toBe(0);
+    expect(cartService.totalItems()).toBe(1);
+    expect(cartService.discount()).toBe(1000);
+    expect(cartService.grandTotal()).toBe(5000);
   });
 
   it('tracks items, totals, discount clamping, and prevents exceeding stock', () => {

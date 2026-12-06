@@ -11,10 +11,25 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import {
+  Check,
+  Clock,
+  Image as ImageIcon,
+  LucideAngularModule,
+  Minus,
+  PauseCircle,
+  Play,
+  Plus,
+  Printer,
+  Search,
+  ShoppingBag,
+  Trash2,
+  X,
+} from 'lucide-angular';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { Category, Product } from '../../core/models/product.model';
 import { Transaction } from '../../core/models/transaction.model';
-import { CartService } from '../../core/services/cart.service';
+import { CartService, HeldOrder } from '../../core/services/cart.service';
 import { CategoryService } from '../../core/services/category.service';
 import { ProductService } from '../../core/services/product.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -24,7 +39,7 @@ import { PaymentModalComponent } from './payment-modal.component';
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [FormsModule, PaymentModalComponent, ReceiptPrintComponent],
+  imports: [FormsModule, LucideAngularModule, PaymentModalComponent, ReceiptPrintComponent],
   template: `
     <!-- Split-Screen ~68% Katalog / ~32% Keranjang -->
     <div class="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[68fr_32fr] print:hidden">
@@ -36,55 +51,53 @@ import { PaymentModalComponent } from './payment-modal.component';
         <!-- Top Search Bar -->
         <div class="flex flex-col gap-3 border-b border-[#E2E8F0] pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 class="text-base font-bold text-[#0F172A]">Katalog Kasir</h1>
-            <p class="text-xs text-slate-500">
-              Klik produk untuk menambahkan ke keranjang &middot; Tekan
-              <kbd
-                class="rounded border border-[#E2E8F0] bg-slate-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600"
-              >
-                /
-              </kbd>
-              untuk cari cepat
+            <h1 class="text-base font-bold tracking-tight text-[#0F172A]">Katalog Kasir</h1>
+            <p class="mt-0.5 text-xs text-slate-500">
+              Pilih produk untuk masuk ke keranjang belanja
             </p>
           </div>
 
-          <div class="relative w-full sm:w-72">
-            <svg
-              class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="m21 21-4.35-4.35M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z"
-              />
-            </svg>
+          <div class="relative w-full sm:w-80">
+            <lucide-icon
+              [img]="SearchIcon"
+              [size]="16"
+              [strokeWidth]="1.75"
+              class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
+            />
             <input
               #searchInput
               type="search"
               [ngModel]="searchQuery()"
               (ngModelChange)="onSearchChange($event)"
               placeholder="Cari nama atau SKU produk..."
-              class="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-2 pr-3.5 pl-10 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
+              class="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-2 pr-10 pl-10 text-sm text-[#0F172A] placeholder:text-slate-400 transition-colors focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
             />
+            <kbd
+              class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 rounded-md border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-400"
+              title="Tekan / untuk cari cepat"
+            >
+              /
+            </kbd>
           </div>
         </div>
 
         <!-- Horizontal Scrollable Category Pills -->
-        <div class="mt-3.5 flex items-center gap-2 overflow-x-auto pb-1.5" role="tablist" aria-label="Filter kategori produk">
+        <div
+          class="thin-scrollbar mt-3.5 flex items-center gap-2 overflow-x-auto pb-1.5"
+          role="tablist"
+          aria-label="Filter kategori produk"
+        >
           <button
             type="button"
             (click)="selectCategory(null)"
-            class="shrink-0 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors"
+            class="shrink-0 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 active:scale-[0.98]"
             [class.border-[#0F172A]]="selectedCategoryId() === null"
             [class.bg-[#0F172A]]="selectedCategoryId() === null"
             [class.text-white]="selectedCategoryId() === null"
             [class.border-[#E2E8F0]]="selectedCategoryId() !== null"
             [class.bg-white]="selectedCategoryId() !== null"
             [class.text-slate-700]="selectedCategoryId() !== null"
+            [class.hover:bg-slate-50]="selectedCategoryId() !== null"
           >
             Semua
           </button>
@@ -93,13 +106,14 @@ import { PaymentModalComponent } from './payment-modal.component';
             <button
               type="button"
               (click)="selectCategory(category.id)"
-              class="shrink-0 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors"
+              class="shrink-0 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 active:scale-[0.98]"
               [class.border-[#0F172A]]="selectedCategoryId() === category.id"
               [class.bg-[#0F172A]]="selectedCategoryId() === category.id"
               [class.text-white]="selectedCategoryId() === category.id"
               [class.border-[#E2E8F0]]="selectedCategoryId() !== category.id"
               [class.bg-white]="selectedCategoryId() !== category.id"
               [class.text-slate-700]="selectedCategoryId() !== category.id"
+              [class.hover:bg-slate-50]="selectedCategoryId() !== category.id"
             >
               {{ category.name }}
             </button>
@@ -121,13 +135,18 @@ import { PaymentModalComponent } from './payment-modal.component';
           <div
             class="mt-4 flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] px-6 py-14 text-center"
           >
+            <div
+              class="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-[#E2E8F0] bg-white text-slate-400"
+            >
+              <lucide-icon [img]="SearchIcon" [size]="20" [strokeWidth]="1.75" />
+            </div>
             <p class="text-sm font-bold text-[#0F172A]">Produk tidak ditemukan</p>
             <p class="mt-1 text-xs text-slate-500">
               Ubah kata kunci pencarian atau pilih kategori lain.
             </p>
           </div>
         } @else {
-          <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          <div class="thin-scrollbar mt-4 grid grid-cols-2 gap-3 overflow-y-auto pr-0.5 sm:grid-cols-3 xl:grid-cols-4">
             @for (product of filteredProducts(); track product.id) {
               @let outOfStock = product.stock <= 0;
               @let inCartQty = cartService.getItemQuantity(product.id);
@@ -135,11 +154,15 @@ import { PaymentModalComponent } from './payment-modal.component';
                 type="button"
                 [disabled]="outOfStock"
                 (click)="onProductClick(product)"
-                class="group relative flex flex-col rounded-xl border border-[#E2E8F0] bg-white p-3 text-left transition-colors"
+                class="group relative flex flex-col rounded-xl border bg-white p-3 text-left transition-all duration-150"
                 [class.cursor-pointer]="!outOfStock"
-                [class.hover:border-[#059669]]="!outOfStock"
-                [class.border-[#059669]]="inCartQty > 0 && !outOfStock"
-                [class.opacity-55]="outOfStock"
+                [class.active:scale-[0.98]]="!outOfStock"
+                [class.hover:border-slate-300]="!outOfStock && inCartQty === 0"
+                [class.border-[#E2E8F0]]="inCartQty === 0 || outOfStock"
+                [class.border-emerald-600/80]="inCartQty > 0 && !outOfStock"
+                [class.ring-2]="inCartQty > 0 && !outOfStock"
+                [class.ring-emerald-600/80]="inCartQty > 0 && !outOfStock"
+                [class.opacity-50]="outOfStock"
                 [class.cursor-not-allowed]="outOfStock"
               >
                 <!-- 1:1 Image Container -->
@@ -154,27 +177,21 @@ import { PaymentModalComponent } from './payment-modal.component';
                     />
                   } @else {
                     <div class="flex h-full w-full items-center justify-center text-slate-300">
-                      <svg class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.3">
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Z"
-                        />
-                      </svg>
+                      <lucide-icon [img]="ImageIcon" [size]="32" [strokeWidth]="1.5" />
                     </div>
                   }
 
                   @if (outOfStock) {
                     <span
-                      class="absolute top-2 right-2 rounded-md bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white"
+                      class="absolute top-2 right-2 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/20"
                     >
                       Habis
                     </span>
                   } @else if (inCartQty > 0) {
                     <span
-                      class="tabular-nums absolute top-2 right-2 rounded-md bg-[#059669] px-2 py-0.5 text-[10px] font-bold text-white"
+                      class="tabular-nums absolute top-2 right-2 inline-flex items-center rounded-full bg-[#059669] px-2 py-0.5 text-[11px] font-bold text-white"
                     >
-                      {{ inCartQty }} di keranjang
+                      {{ inCartQty }}x
                     </span>
                   }
                 </div>
@@ -193,9 +210,14 @@ import { PaymentModalComponent } from './payment-modal.component';
                       {{ formatRupiah(product.price) }}
                     </span>
                     <span
-                      class="tabular-nums text-[11px] font-medium"
-                      [class.text-red-600]="product.stock > 0 && product.stock < 5"
-                      [class.text-slate-400]="product.stock >= 5 || product.stock === 0"
+                      class="tabular-nums rounded-full px-2 py-0.5 text-[10px] font-semibold"
+                      [class.bg-rose-50]="product.stock > 0 && product.stock < 5"
+                      [class.text-rose-700]="product.stock > 0 && product.stock < 5"
+                      [class.ring-1]="product.stock > 0 && product.stock < 5"
+                      [class.ring-inset]="product.stock > 0 && product.stock < 5"
+                      [class.ring-rose-600/20]="product.stock > 0 && product.stock < 5"
+                      [class.bg-slate-100]="product.stock >= 5 || product.stock === 0"
+                      [class.text-slate-600]="product.stock >= 5 || product.stock === 0"
                     >
                       Stok {{ product.stock }}
                     </span>
@@ -215,7 +237,7 @@ import { PaymentModalComponent } from './payment-modal.component';
         <!-- Cart Header -->
         <div class="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5">
           <div>
-            <h2 class="text-base font-bold text-[#0F172A]">Keranjang</h2>
+            <h2 class="text-base font-bold tracking-tight text-[#0F172A]">Keranjang</h2>
             <p class="text-xs text-slate-500">Daftar belanja pelanggan</p>
           </div>
           <div class="flex items-center gap-2">
@@ -223,13 +245,13 @@ import { PaymentModalComponent } from './payment-modal.component';
               <button
                 type="button"
                 (click)="cartService.clear()"
-                class="rounded-lg px-2 py-1 text-xs font-semibold text-red-600 transition-colors hover:bg-red-50"
+                class="rounded-lg px-2 py-1 text-xs font-semibold text-rose-600 transition-all duration-150 hover:bg-rose-50 active:scale-[0.98]"
               >
                 Kosongkan
               </button>
             }
             <span
-              class="tabular-nums rounded-lg border border-[#E2E8F0] bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700"
+              class="tabular-nums rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700"
             >
               {{ cartService.totalItems() }} Item
             </span>
@@ -237,22 +259,41 @@ import { PaymentModalComponent } from './payment-modal.component';
         </div>
 
         <!-- Cart Items Scroll Area -->
-        <div class="my-3 flex-1 overflow-y-auto pr-1">
+        <div class="thin-scrollbar my-3 flex-1 overflow-y-auto pr-1">
           @if (cartService.items().length === 0) {
             <div
-              class="flex h-full min-h-[200px] flex-col items-center justify-center rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] p-6 text-center"
+              class="flex h-full min-h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] p-6 text-center"
             >
-              <p class="text-sm font-semibold text-slate-600">Keranjang Masih Kosong</p>
-              <p class="mt-1 text-xs text-slate-400">
-                Pilih produk di panel kiri untuk memulai transaksi.
+              <div
+                class="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-[#E2E8F0] bg-white text-slate-400"
+              >
+                <lucide-icon [img]="ShoppingBagIcon" [size]="20" [strokeWidth]="1.5" />
+              </div>
+              <p class="text-sm font-semibold text-[#0F172A]">Keranjang Masih Kosong</p>
+              <p class="mt-1 max-w-[230px] text-xs text-slate-500">
+                Ketuk kartu produk di sebelah kiri untuk mulai mencatat pesanan.
               </p>
+
+              <!-- Shortcut Cheatsheet -->
+              <div class="mt-5 w-full max-w-[240px] space-y-1.5 border-t border-[#E2E8F0] pt-4 text-left text-[11px] text-slate-500">
+                <div class="flex items-center justify-between">
+                  <span>Fokus cari produk</span>
+                  <kbd class="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">/</kbd>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span>Buka pembayaran</span>
+                  <kbd class="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">F2</kbd>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span>Tutup modal / drawer</span>
+                  <kbd class="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">Esc</kbd>
+                </div>
+              </div>
             </div>
           } @else {
             <ul class="space-y-2.5">
               @for (item of cartService.items(); track item.product.id) {
-                <li
-                  class="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3"
-                >
+                <li class="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
                   <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0 flex-1">
                       <p class="truncate text-xs font-semibold text-[#0F172A] sm:text-sm">
@@ -265,28 +306,23 @@ import { PaymentModalComponent } from './payment-modal.component';
                     <button
                       type="button"
                       (click)="cartService.removeItem(item.product.id)"
-                      class="rounded-lg p-1 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                      title="Hapus item"
                       aria-label="Hapus item dari keranjang"
+                      class="rounded-lg p-1.5 text-slate-400 transition-all duration-150 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98]"
                     >
-                      <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                        <path
-                          fill-rule="evenodd"
-                          d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z"
-                          clip-rule="evenodd"
-                        />
-                      </svg>
+                      <lucide-icon [img]="Trash2Icon" [size]="14" [strokeWidth]="1.75" />
                     </button>
                   </div>
 
                   <div class="mt-2.5 flex items-center justify-between">
-                    <div class="inline-flex items-center rounded-lg border border-[#E2E8F0] bg-white">
+                    <div class="inline-flex items-center rounded-xl border border-[#E2E8F0] bg-white">
                       <button
                         type="button"
                         (click)="cartService.decrementItem(item.product.id)"
-                        class="flex h-8 w-8 items-center justify-center text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                        class="flex h-8 w-8 items-center justify-center rounded-l-xl text-slate-600 transition-all duration-150 hover:bg-slate-50 active:scale-[0.95]"
                         aria-label="Kurangi jumlah"
                       >
-                        -
+                        <lucide-icon [img]="MinusIcon" [size]="14" [strokeWidth]="1.75" />
                       </button>
                       <span
                         class="tabular-nums min-w-[2.25rem] text-center text-xs font-bold text-[#0F172A]"
@@ -296,10 +332,10 @@ import { PaymentModalComponent } from './payment-modal.component';
                       <button
                         type="button"
                         (click)="onIncrementCartItem(item.product.id)"
-                        class="flex h-8 w-8 items-center justify-center text-sm font-bold text-slate-600 transition-colors hover:bg-slate-50"
+                        class="flex h-8 w-8 items-center justify-center rounded-r-xl text-slate-600 transition-all duration-150 hover:bg-slate-50 active:scale-[0.95]"
                         aria-label="Tambah jumlah"
                       >
-                        +
+                        <lucide-icon [img]="PlusIcon" [size]="14" [strokeWidth]="1.75" />
                       </button>
                     </div>
 
@@ -313,7 +349,7 @@ import { PaymentModalComponent } from './payment-modal.component';
           }
         </div>
 
-        <!-- Cart Bottom Summary & Pay Button -->
+        <!-- Cart Bottom Summary & Actions -->
         <div class="border-t border-[#E2E8F0] pt-3.5">
           <div class="space-y-2.5 text-sm">
             <div class="flex items-center justify-between gap-3">
@@ -328,7 +364,7 @@ import { PaymentModalComponent } from './payment-modal.component';
                 [ngModel]="cartService.discount()"
                 (ngModelChange)="onDiscountChange($event)"
                 [disabled]="cartService.items().length === 0"
-                class="tabular-nums w-36 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-right text-xs font-semibold text-[#0F172A] focus:border-[#059669] focus:bg-white focus:outline-none disabled:opacity-50"
+                class="tabular-nums w-36 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-right text-xs font-semibold text-[#0F172A] transition-colors focus:border-[#059669] focus:bg-white focus:outline-none disabled:opacity-50"
               />
             </div>
 
@@ -349,17 +385,200 @@ import { PaymentModalComponent } from './payment-modal.component';
             </div>
           </div>
 
-          <button
-            type="button"
-            (click)="paymentModalOpen.set(true)"
-            [disabled]="cartService.items().length === 0"
-            class="mt-4 w-full rounded-xl bg-[#059669] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#047857] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Bayar Sekarang
-          </button>
+          <div class="mt-4 flex items-center gap-2">
+            <button
+              type="button"
+              (click)="openHoldPrompt()"
+              [disabled]="cartService.items().length === 0"
+              title="Tahan pesanan sementara"
+              class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-3 text-xs font-semibold text-slate-700 transition-all duration-150 hover:border-amber-300 hover:bg-amber-50/70 hover:text-amber-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <lucide-icon [img]="PauseCircleIcon" [size]="15" [strokeWidth]="1.75" />
+              <span>Tahan</span>
+            </button>
+
+            <button
+              type="button"
+              (click)="paymentModalOpen.set(true)"
+              [disabled]="cartService.items().length === 0"
+              class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#059669] px-4 py-3 text-sm font-semibold text-white transition-all duration-150 hover:bg-[#047857] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span>Bayar Sekarang</span>
+              <kbd
+                class="hidden rounded border border-white/30 bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white sm:inline-block"
+              >
+                F2
+              </kbd>
+            </button>
+          </div>
         </div>
       </aside>
     </div>
+
+    <!-- Hold Order Prompt Modal -->
+    @if (holdPromptOpen()) {
+      <div
+        class="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px] print:hidden"
+        (click)="onHoldPromptBackdrop($event)"
+      >
+        <div
+          class="animate-scale-in w-full max-w-sm rounded-2xl border border-[#E2E8F0] bg-white p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="hold-modal-title"
+        >
+          <div class="flex items-center justify-between">
+            <h3 id="hold-modal-title" class="text-base font-bold text-[#0F172A]">
+              Tahan Pesanan
+            </h3>
+            <button
+              type="button"
+              (click)="holdPromptOpen.set(false)"
+              class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            >
+              <lucide-icon [img]="XIcon" [size]="16" [strokeWidth]="1.75" />
+            </button>
+          </div>
+          <p class="mt-1 text-xs text-slate-500">
+            Simpan keranjang sementara agar kasir bisa melayani pelanggan lain.
+          </p>
+
+          <form (ngSubmit)="confirmHoldOrder()" class="mt-4 space-y-4">
+            <div>
+              <label for="hold-label" class="mb-1.5 block text-xs font-semibold text-slate-700">
+                Label / Catatan (Opsional)
+              </label>
+              <input
+                id="hold-label"
+                type="text"
+                [(ngModel)]="holdLabelInput"
+                name="holdLabelInput"
+                placeholder="Contoh: Ibu Ani / Meja 3"
+                class="w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#059669] focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
+              />
+            </div>
+
+            <div class="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                (click)="holdPromptOpen.set(false)"
+                class="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-[0.98]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                class="rounded-xl bg-[#059669] px-4 py-2 text-xs font-semibold text-white transition-all duration-150 hover:bg-[#047857] active:scale-[0.98]"
+              >
+                Simpan Pesanan
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
+
+    <!-- Held Orders Slide-Over Drawer -->
+    @if (cartService.heldDrawerOpen()) {
+      <div
+        class="animate-fade-in fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-[2px] print:hidden"
+        (click)="onHeldDrawerBackdrop($event)"
+      >
+        <div
+          class="animate-slide-in-right flex h-full w-full max-w-md flex-col border-l border-[#E2E8F0] bg-white"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="held-drawer-title"
+        >
+          <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4">
+            <div>
+              <h2 id="held-drawer-title" class="text-base font-bold text-[#0F172A]">
+                Pesanan Ditahan ({{ cartService.heldOrdersCount() }})
+              </h2>
+              <p class="text-xs text-slate-500">Panggil kembali pesanan yang disimpan sementara</p>
+            </div>
+            <button
+              type="button"
+              (click)="cartService.closeHeldDrawer()"
+              class="rounded-lg p-1.5 text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-600 active:scale-[0.98]"
+              aria-label="Tutup daftar pesanan ditahan"
+            >
+              <lucide-icon [img]="XIcon" [size]="18" [strokeWidth]="1.75" />
+            </button>
+          </div>
+
+          <div class="thin-scrollbar flex-1 overflow-y-auto p-5">
+            @if (cartService.heldOrders().length === 0) {
+              <div
+                class="flex h-full min-h-[240px] flex-col items-center justify-center rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] p-6 text-center"
+              >
+                <div
+                  class="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-[#E2E8F0] bg-white text-slate-400"
+                >
+                  <lucide-icon [img]="PauseCircleIcon" [size]="20" [strokeWidth]="1.5" />
+                </div>
+                <p class="text-sm font-semibold text-[#0F172A]">Tidak ada pesanan ditahan</p>
+                <p class="mt-1 text-xs text-slate-500">
+                  Gunakan tombol "Tahan" di keranjang untuk menyimpan transaksi sementara.
+                </p>
+              </div>
+            } @else {
+              <ul class="space-y-3">
+                @for (order of cartService.heldOrders(); track order.id) {
+                  <li class="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <p class="text-sm font-bold text-[#0F172A]">{{ order.label }}</p>
+                        <p class="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+                          <lucide-icon [img]="ClockIcon" [size]="12" [strokeWidth]="1.75" />
+                          <span class="tabular-nums">{{ formatHeldTime(order.createdAt) }}</span>
+                          <span>&middot;</span>
+                          <span class="tabular-nums">{{ order.totalItems }} item</span>
+                        </p>
+                      </div>
+                      <span class="tabular-nums text-sm font-bold text-[#059669]">
+                        {{ formatRupiah(order.grandTotal) }}
+                      </span>
+                    </div>
+
+                    <div class="mt-2.5 space-y-0.5 border-t border-[#E2E8F0] pt-2 text-[11px] text-slate-500">
+                      @for (item of order.items.slice(0, 3); track item.product.id) {
+                        <p class="truncate">
+                          {{ item.quantity }}x {{ item.product.name }}
+                        </p>
+                      }
+                      @if (order.items.length > 3) {
+                        <p class="text-slate-400">+{{ order.items.length - 3 }} item lainnya</p>
+                      }
+                    </div>
+
+                    <div class="mt-3 flex items-center gap-2">
+                      <button
+                        type="button"
+                        (click)="onResumeHeldOrder(order)"
+                        class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#059669] px-3 py-2 text-xs font-semibold text-white transition-all duration-150 hover:bg-[#047857] active:scale-[0.98]"
+                      >
+                        <lucide-icon [img]="PlayIcon" [size]="13" [strokeWidth]="1.75" />
+                        Lanjutkan
+                      </button>
+                      <button
+                        type="button"
+                        (click)="onDeleteHeldOrder(order)"
+                        title="Hapus pesanan ditahan"
+                        aria-label="Hapus pesanan ditahan"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-slate-400 transition-all duration-150 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98]"
+                      >
+                        <lucide-icon [img]="Trash2Icon" [size]="14" [strokeWidth]="1.75" />
+                      </button>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </div>
+      </div>
+    }
 
     <!-- Payment Modal -->
     <app-payment-modal
@@ -375,10 +594,10 @@ import { PaymentModalComponent } from './payment-modal.component';
     <!-- Transaction Success & Thermal Receipt Modal -->
     @if (completedTransaction(); as receiptTrx) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[1px] print:static print:block print:bg-transparent print:p-0"
+        class="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px] print:static print:block print:bg-transparent print:p-0"
       >
         <div
-          class="flex max-h-[92vh] w-full max-w-md flex-col rounded-2xl border border-[#E2E8F0] bg-white print:max-h-none print:max-w-none print:border-0 print:bg-transparent"
+          class="animate-scale-in flex max-h-[92vh] w-full max-w-md flex-col rounded-2xl border border-[#E2E8F0] bg-white print:max-h-none print:max-w-none print:border-0 print:bg-transparent"
           role="dialog"
           aria-modal="true"
           aria-labelledby="receipt-modal-title"
@@ -387,15 +606,9 @@ import { PaymentModalComponent } from './payment-modal.component';
           <div class="flex items-center justify-between border-b border-[#E2E8F0] px-6 py-4 print:hidden">
             <div class="flex items-center gap-2.5">
               <span
-                class="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 text-[#059669]"
+                class="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20"
               >
-                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                  <path
-                    fill-rule="evenodd"
-                    d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z"
-                    clip-rule="evenodd"
-                  />
-                </svg>
+                <lucide-icon [img]="CheckIcon" [size]="15" [strokeWidth]="2" />
               </span>
               <div>
                 <h2 id="receipt-modal-title" class="text-sm font-bold text-[#0F172A]">
@@ -407,7 +620,7 @@ import { PaymentModalComponent } from './payment-modal.component';
           </div>
 
           <!-- Thermal Receipt Preview & Print Area -->
-          <div class="flex-1 overflow-y-auto bg-[#F8FAFC] p-5 print:overflow-visible print:bg-transparent print:p-0">
+          <div class="thin-scrollbar flex-1 overflow-y-auto bg-[#F8FAFC] p-5 print:overflow-visible print:bg-transparent print:p-0">
             <app-receipt-print [transaction]="receiptTrx" />
           </div>
 
@@ -416,22 +629,16 @@ import { PaymentModalComponent } from './payment-modal.component';
             <button
               type="button"
               (click)="onPrintReceipt()"
-              class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+              class="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-[0.98]"
             >
-              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"
-                />
-              </svg>
+              <lucide-icon [img]="PrinterIcon" [size]="16" [strokeWidth]="1.75" />
               Cetak Struk
             </button>
 
             <button
               type="button"
               (click)="onNewTransaction()"
-              class="flex-1 rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#047857]"
+              class="flex-1 rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-[#047857] active:scale-[0.98]"
             >
               Transaksi Baru
             </button>
@@ -448,6 +655,19 @@ export class PosComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly cartService = inject(CartService);
 
+  protected readonly SearchIcon = Search;
+  protected readonly ImageIcon = ImageIcon;
+  protected readonly ShoppingBagIcon = ShoppingBag;
+  protected readonly Trash2Icon = Trash2;
+  protected readonly MinusIcon = Minus;
+  protected readonly PlusIcon = Plus;
+  protected readonly PauseCircleIcon = PauseCircle;
+  protected readonly PlayIcon = Play;
+  protected readonly ClockIcon = Clock;
+  protected readonly XIcon = X;
+  protected readonly CheckIcon = Check;
+  protected readonly PrinterIcon = Printer;
+
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
   private readonly searchSubject = new Subject<string>();
 
@@ -460,7 +680,9 @@ export class PosComponent implements OnInit {
   protected readonly selectedCategoryId = signal<number | null>(null);
 
   protected readonly paymentModalOpen = signal(false);
+  protected readonly holdPromptOpen = signal(false);
   protected readonly completedTransaction = signal<Transaction | null>(null);
+  protected holdLabelInput = '';
 
   protected readonly filteredProducts = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
@@ -492,6 +714,39 @@ export class PosComponent implements OnInit {
 
   @HostListener('window:keydown', ['$event'])
   protected onWindowKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      if (this.paymentModalOpen()) {
+        this.paymentModalOpen.set(false);
+        return;
+      }
+      if (this.holdPromptOpen()) {
+        this.holdPromptOpen.set(false);
+        return;
+      }
+      if (this.cartService.heldDrawerOpen()) {
+        this.cartService.closeHeldDrawer();
+        return;
+      }
+      if (this.completedTransaction()) {
+        this.onNewTransaction();
+      }
+      return;
+    }
+
+    if (event.key === 'F2') {
+      if (
+        this.cartService.items().length > 0 &&
+        !this.paymentModalOpen() &&
+        !this.holdPromptOpen() &&
+        !this.cartService.heldDrawerOpen() &&
+        !this.completedTransaction()
+      ) {
+        event.preventDefault();
+        this.paymentModalOpen.set(true);
+      }
+      return;
+    }
+
     if (event.key !== '/') {
       return;
     }
@@ -534,6 +789,59 @@ export class PosComponent implements OnInit {
     this.cartService.setDiscount(Number(value));
   }
 
+  protected openHoldPrompt(): void {
+    if (this.cartService.items().length === 0) {
+      return;
+    }
+    this.holdLabelInput = '';
+    this.holdPromptOpen.set(true);
+  }
+
+  protected confirmHoldOrder(): void {
+    const held = this.cartService.holdCurrentOrder(this.holdLabelInput);
+    this.holdPromptOpen.set(false);
+    this.holdLabelInput = '';
+
+    if (held) {
+      this.toastService.info(`Pesanan "${held.label}" disimpan sementara.`);
+    }
+  }
+
+  protected onResumeHeldOrder(order: HeldOrder): void {
+    const hadActiveItems = this.cartService.items().length > 0;
+    if (hadActiveItems) {
+      this.cartService.holdCurrentOrder('Pesanan Sebelumnya');
+    }
+
+    const resumed = this.cartService.resumeHeldOrder(order.id, this.products());
+    this.cartService.closeHeldDrawer();
+
+    if (resumed) {
+      this.toastService.success(
+        hadActiveItems
+          ? `Pesanan aktif ditahan otomatis. Melanjutkan "${resumed.label}".`
+          : `Melanjutkan pesanan "${resumed.label}".`,
+      );
+    }
+  }
+
+  protected onDeleteHeldOrder(order: HeldOrder): void {
+    this.cartService.removeHeldOrder(order.id);
+    this.toastService.info(`Pesanan "${order.label}" dihapus.`);
+  }
+
+  protected onHoldPromptBackdrop(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.holdPromptOpen.set(false);
+    }
+  }
+
+  protected onHeldDrawerBackdrop(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.cartService.closeHeldDrawer();
+    }
+  }
+
   protected onTransactionCompleted(transaction: Transaction): void {
     this.paymentModalOpen.set(false);
     this.completedTransaction.set(transaction);
@@ -557,6 +865,14 @@ export class PosComponent implements OnInit {
       currency: 'IDR',
       maximumFractionDigits: 0,
     }).format(amount);
+  }
+
+  protected formatHeldTime(isoString: string): string {
+    return new Intl.DateTimeFormat('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date(isoString));
   }
 
   private loadCategories(): void {

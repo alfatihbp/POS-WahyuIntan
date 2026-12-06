@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
+import { AlertCircle, Eye, EyeOff, LucideAngularModule, Store } from 'lucide-angular';
 import { ApiResponse } from '../../../core/models/api-response.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -10,16 +11,16 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, LoadingSpinnerComponent],
+  imports: [ReactiveFormsModule, LucideAngularModule, LoadingSpinnerComponent],
   template: `
     <div class="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-10">
-      <div class="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-7 sm:p-8">
+      <div class="animate-scale-in w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-7 sm:p-8">
         <!-- Brand Header -->
         <div class="mb-7 text-center">
           <div
-            class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[#059669] text-base font-bold text-white"
+            class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#059669] text-white"
           >
-            WI
+            <lucide-icon [img]="StoreIcon" [size]="22" [strokeWidth]="1.75" />
           </div>
           <h1 class="text-xl font-bold tracking-tight text-[#0F172A]">POS Wahyu Intan</h1>
           <p class="mt-1.5 text-sm text-slate-500">
@@ -30,21 +31,15 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
         <!-- Error Message -->
         @if (errorMessage()) {
           <div
-            class="mb-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-red-700"
+            class="mb-5 flex items-start gap-2.5 rounded-xl bg-rose-50 px-3.5 py-3 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-600/20 sm:text-sm"
             role="alert"
           >
-            <svg
-              class="mt-0.5 h-4 w-4 shrink-0 text-red-600"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path
-                fill-rule="evenodd"
-                d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"
-                clip-rule="evenodd"
-              />
-            </svg>
+            <lucide-icon
+              [img]="AlertCircleIcon"
+              [size]="16"
+              [strokeWidth]="1.75"
+              class="mt-0.5 shrink-0 text-rose-600"
+            />
             <span>{{ errorMessage() }}</span>
           </div>
         }
@@ -61,10 +56,10 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
               formControlName="email"
               autocomplete="email"
               placeholder="nama@wahyuintan.com"
-              class="w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#059669] focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
+              class="w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-slate-400 transition-colors focus:border-[#059669] focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
             />
             @if (emailControl.invalid && (emailControl.dirty || emailControl.touched)) {
-              <p class="mt-1.5 text-xs text-red-600">
+              <p class="mt-1.5 text-xs text-rose-600">
                 @if (emailControl.hasError('required')) {
                   Email wajib diisi.
                 } @else if (emailControl.hasError('email')) {
@@ -85,25 +80,30 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
                 formControlName="password"
                 autocomplete="current-password"
                 placeholder="Masukkan password"
-                class="w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 pr-16 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#059669] focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
+                class="w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 pr-11 text-sm text-[#0F172A] placeholder:text-slate-400 transition-colors focus:border-[#059669] focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
               />
               <button
                 type="button"
                 (click)="togglePasswordVisibility()"
-                class="absolute inset-y-0 right-2 my-auto h-7 rounded-lg px-2 text-xs font-semibold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                [attr.aria-label]="showPassword() ? 'Sembunyikan password' : 'Lihat password'"
+                class="absolute inset-y-0 right-2 my-auto inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-600 active:scale-[0.98]"
               >
-                {{ showPassword() ? 'Tutup' : 'Lihat' }}
+                <lucide-icon
+                  [img]="showPassword() ? EyeOffIcon : EyeIcon"
+                  [size]="16"
+                  [strokeWidth]="1.75"
+                />
               </button>
             </div>
             @if (passwordControl.invalid && (passwordControl.dirty || passwordControl.touched)) {
-              <p class="mt-1.5 text-xs text-red-600">Password wajib diisi.</p>
+              <p class="mt-1.5 text-xs text-rose-600">Password wajib diisi.</p>
             }
           </div>
 
           <button
             type="submit"
             [disabled]="isSubmitting()"
-            class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#047857] focus:outline-none focus:ring-2 focus:ring-[#059669]/30 disabled:cursor-not-allowed disabled:opacity-65"
+            class="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-[#047857] focus:outline-none focus:ring-2 focus:ring-[#059669]/30 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-65"
           >
             @if (isSubmitting()) {
               <app-loading-spinner size="sm" label="Memproses..." />
@@ -125,6 +125,11 @@ export class LoginComponent {
   private readonly authService = inject(AuthService);
   private readonly toastService = inject(ToastService);
   private readonly router = inject(Router);
+
+  protected readonly StoreIcon = Store;
+  protected readonly AlertCircleIcon = AlertCircle;
+  protected readonly EyeIcon = Eye;
+  protected readonly EyeOffIcon = EyeOff;
 
   protected readonly isSubmitting = signal(false);
   protected readonly showPassword = signal(false);

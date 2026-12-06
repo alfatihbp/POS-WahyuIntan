@@ -2,6 +2,15 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  LucideAngularModule,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-angular';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { ApiResponse } from '../../../core/models/api-response.model';
 import { CashierUpsertPayload, User } from '../../../core/models/user.model';
@@ -12,7 +21,7 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
 @Component({
   selector: 'app-owner-cashiers',
   standalone: true,
-  imports: [FormsModule, ReactiveFormsModule, LoadingSpinnerComponent],
+  imports: [FormsModule, ReactiveFormsModule, LucideAngularModule, LoadingSpinnerComponent],
   template: `
     <div class="mx-auto max-w-6xl space-y-6">
       <!-- Header -->
@@ -29,34 +38,28 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
         <button
           type="button"
           (click)="openCreateModal()"
-          class="inline-flex w-fit items-center gap-2 rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#047857]"
+          class="inline-flex w-fit items-center gap-2 rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-[#047857] active:scale-[0.98]"
         >
-          + Tambah Kasir
+          <lucide-icon [img]="PlusIcon" [size]="16" [strokeWidth]="2" />
+          Tambah Kasir
         </button>
       </div>
 
       <!-- Search Bar -->
       <section class="rounded-xl border border-[#E2E8F0] bg-white p-4">
         <div class="relative max-w-md">
-          <svg
-            class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            stroke-width="2"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="m21 21-4.35-4.35M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z"
-            />
-          </svg>
+          <lucide-icon
+            [img]="SearchIcon"
+            [size]="16"
+            [strokeWidth]="1.75"
+            class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
+          />
           <input
             type="search"
             [ngModel]="searchQuery()"
             (ngModelChange)="onSearchChange($event)"
             placeholder="Cari nama atau email kasir..."
-            class="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-2 pr-3.5 pl-10 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
+            class="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-2 pr-3.5 pl-10 text-sm text-[#0F172A] placeholder:text-slate-400 transition-colors focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
           />
         </div>
       </section>
@@ -77,6 +80,11 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
           </div>
         } @else if (cashiers().length === 0) {
           <div class="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div
+              class="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] text-slate-400"
+            >
+              <lucide-icon [img]="UsersIcon" [size]="22" [strokeWidth]="1.5" />
+            </div>
             <h2 class="text-sm font-bold text-[#0F172A]">Belum ada akun kasir</h2>
             <p class="mt-1 text-xs text-slate-500">
               Tambahkan akun kasir baru agar staff dapat login ke layar POS.
@@ -84,15 +92,16 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
             <button
               type="button"
               (click)="openCreateModal()"
-              class="mt-4 rounded-xl bg-[#059669] px-4 py-2 text-xs font-semibold text-white hover:bg-[#047857]"
+              class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-xs font-semibold text-white transition-all duration-150 hover:bg-[#047857] active:scale-[0.98]"
             >
-              + Tambah Kasir
+              <lucide-icon [img]="PlusIcon" [size]="14" [strokeWidth]="2" />
+              Tambah Kasir
             </button>
           </div>
         } @else {
-          <div class="overflow-x-auto">
+          <div class="thin-scrollbar overflow-x-auto">
             <table class="min-w-full divide-y divide-[#E2E8F0] text-left text-sm">
-              <thead class="bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <thead class="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th scope="col" class="px-5 py-3.5">Nama Kasir</th>
                   <th scope="col" class="px-4 py-3.5">Email</th>
@@ -102,7 +111,7 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
               </thead>
               <tbody class="divide-y divide-[#E2E8F0] bg-white">
                 @for (cashier of cashiers(); track cashier.id) {
-                  <tr class="transition-colors hover:bg-[#F8FAFC]/80">
+                  <tr class="transition-colors hover:bg-slate-50/70">
                     <td class="px-5 py-3.5 whitespace-nowrap">
                       <div class="flex items-center gap-3">
                         <div
@@ -129,7 +138,7 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
                           [attr.aria-checked]="cashier.is_active"
                           [disabled]="togglingId() === cashier.id"
                           (click)="onToggleActive(cashier)"
-                          class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-colors focus:outline-none disabled:opacity-50"
+                          class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-transparent transition-all duration-150 focus:outline-none active:scale-[0.98] disabled:opacity-50"
                           [class.bg-[#059669]]="cashier.is_active"
                           [class.bg-slate-200]="!cashier.is_active"
                           aria-label="Toggle status aktif kasir"
@@ -140,13 +149,19 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
                             [class.translate-x-1]="!cashier.is_active"
                           ></span>
                         </button>
-                        <span
-                          class="text-xs font-semibold"
-                          [class.text-[#059669]]="cashier.is_active"
-                          [class.text-slate-500]="!cashier.is_active"
-                        >
-                          {{ cashier.is_active ? 'Aktif' : 'Nonaktif' }}
-                        </span>
+                        @if (cashier.is_active) {
+                          <span
+                            class="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20"
+                          >
+                            Aktif
+                          </span>
+                        } @else {
+                          <span
+                            class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700"
+                          >
+                            Nonaktif
+                          </span>
+                        }
                       </div>
                     </td>
 
@@ -155,16 +170,20 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
                         <button
                           type="button"
                           (click)="openEditModal(cashier)"
-                          class="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          title="Edit Akun Kasir"
+                          aria-label="Edit Akun Kasir"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-slate-600 transition-all duration-150 hover:border-slate-300 hover:bg-slate-100 hover:text-[#0F172A] active:scale-[0.98]"
                         >
-                          Edit
+                          <lucide-icon [img]="PencilIcon" [size]="15" [strokeWidth]="1.75" />
                         </button>
                         <button
                           type="button"
                           (click)="confirmDeleteCashier.set(cashier)"
-                          class="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:border-red-200 hover:bg-red-50"
+                          title="Hapus Akun Kasir"
+                          aria-label="Hapus Akun Kasir"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-slate-500 transition-all duration-150 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98]"
                         >
-                          Hapus
+                          <lucide-icon [img]="Trash2Icon" [size]="15" [strokeWidth]="1.75" />
                         </button>
                       </div>
                     </td>
@@ -180,11 +199,11 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
     <!-- Add / Edit Cashier Modal -->
     @if (modalOpen()) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-[1px]"
+        class="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
         (click)="onModalBackdropClick($event, 'form')"
       >
         <div
-          class="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white"
+          class="animate-scale-in w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white"
           role="dialog"
           aria-modal="true"
           aria-labelledby="cashier-modal-title"
@@ -205,20 +224,16 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
             <button
               type="button"
               (click)="closeModal()"
-              class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              class="rounded-lg p-1.5 text-slate-400 transition-all duration-150 hover:bg-slate-100 hover:text-slate-600 active:scale-[0.98]"
             >
-              <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path
-                  d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"
-                />
-              </svg>
+              <lucide-icon [img]="XIcon" [size]="18" [strokeWidth]="1.75" />
             </button>
           </div>
 
           <form [formGroup]="form" (ngSubmit)="onSubmit()" class="space-y-4 p-6" novalidate>
             @if (formError()) {
               <div
-                class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+                class="rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-600/20"
                 role="alert"
               >
                 {{ formError() }}
@@ -282,14 +297,14 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
               <button
                 type="button"
                 (click)="closeModal()"
-                class="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                class="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-[0.98]"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 [disabled]="isSubmitting()"
-                class="inline-flex items-center gap-2 rounded-xl bg-[#059669] px-4 py-2 text-sm font-semibold text-white hover:bg-[#047857] disabled:opacity-55"
+                class="inline-flex items-center gap-2 rounded-xl bg-[#059669] px-4 py-2 text-sm font-semibold text-white transition-all duration-150 hover:bg-[#047857] active:scale-[0.98] disabled:opacity-55"
               >
                 @if (isSubmitting()) {
                   <app-loading-spinner size="sm" label="Menyimpan..." />
@@ -306,10 +321,14 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
     <!-- Delete Confirmation Modal -->
     @if (confirmDeleteCashier(); as target) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-[1px]"
+        class="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
         (click)="onModalBackdropClick($event, 'delete')"
       >
-        <div class="w-full max-w-sm rounded-2xl border border-[#E2E8F0] bg-white p-6" role="dialog" aria-modal="true">
+        <div
+          class="animate-scale-in w-full max-w-sm rounded-2xl border border-[#E2E8F0] bg-white p-6"
+          role="dialog"
+          aria-modal="true"
+        >
           <h3 class="text-base font-bold text-[#0F172A]">Hapus Akun Kasir?</h3>
           <p class="mt-2 text-xs leading-relaxed text-slate-500">
             Akun <span class="font-semibold text-[#0F172A]">{{ target.name }}</span> akan dihapus.
@@ -320,7 +339,7 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
             <button
               type="button"
               (click)="confirmDeleteCashier.set(null)"
-              class="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              class="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-[0.98]"
             >
               Batal
             </button>
@@ -328,7 +347,7 @@ import { LoadingSpinnerComponent } from '../../../shared/components/loading-spin
               type="button"
               (click)="executeDelete(target)"
               [disabled]="isDeleting()"
-              class="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-55"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition-all duration-150 hover:bg-rose-700 active:scale-[0.98] disabled:opacity-55"
             >
               @if (isDeleting()) {
                 <app-loading-spinner size="sm" label="Memproses..." />
@@ -347,6 +366,13 @@ export class CashiersComponent implements OnInit {
   private readonly cashierService = inject(CashierService);
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly PlusIcon = Plus;
+  protected readonly SearchIcon = Search;
+  protected readonly UsersIcon = Users;
+  protected readonly PencilIcon = Pencil;
+  protected readonly Trash2Icon = Trash2;
+  protected readonly XIcon = X;
 
   private readonly searchSubject = new Subject<string>();
 

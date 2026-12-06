@@ -2,6 +2,17 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import {
+  Boxes,
+  Image as ImageIcon,
+  LucideAngularModule,
+  Package,
+  Pencil,
+  Plus,
+  Search,
+  Tags,
+  Trash2,
+} from 'lucide-angular';
 import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import { ApiResponse } from '../../../core/models/api-response.model';
 import {
@@ -22,6 +33,7 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
   standalone: true,
   imports: [
     FormsModule,
+    LucideAngularModule,
     LoadingSpinnerComponent,
     ProductFormDrawerComponent,
     CategoryModalComponent,
@@ -44,24 +56,19 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
           <button
             type="button"
             (click)="categoryModalOpen.set(true)"
-            class="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+            class="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-150 hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
           >
-            <svg class="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
-              />
-            </svg>
+            <lucide-icon [img]="TagsIcon" [size]="15" [strokeWidth]="1.75" class="text-slate-500" />
             Kelola Kategori
           </button>
 
           <button
             type="button"
             (click)="openCreateDrawer()"
-            class="inline-flex items-center gap-2 rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#047857]"
+            class="inline-flex items-center gap-2 rounded-xl bg-[#059669] px-4 py-2.5 text-sm font-semibold text-white transition-all duration-150 hover:bg-[#047857] active:scale-[0.98]"
           >
-            + Tambah Produk
+            <lucide-icon [img]="PlusIcon" [size]="16" [strokeWidth]="2" />
+            Tambah Produk
           </button>
         </div>
       </div>
@@ -74,25 +81,18 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
         <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
           <!-- Search -->
           <div class="relative md:col-span-5">
-            <svg
-              class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="m21 21-4.35-4.35M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z"
-              />
-            </svg>
+            <lucide-icon
+              [img]="SearchIcon"
+              [size]="16"
+              [strokeWidth]="1.75"
+              class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
+            />
             <input
               type="search"
               [ngModel]="searchQuery()"
               (ngModelChange)="onSearchChange($event)"
               placeholder="Cari nama produk atau SKU..."
-              class="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-2 pr-3.5 pl-10 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
+              class="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-2 pr-3.5 pl-10 text-sm text-[#0F172A] placeholder:text-slate-400 transition-colors focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
             />
           </div>
 
@@ -102,7 +102,7 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
               [ngModel]="selectedCategoryId()"
               (ngModelChange)="onCategoryChange($event)"
               aria-label="Filter kategori"
-              class="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-sm text-[#0F172A] focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
+              class="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-sm text-[#0F172A] transition-colors focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
             >
               <option value="">Semua Kategori</option>
               @for (category of categories(); track category.id) {
@@ -119,7 +119,7 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
               [ngModel]="selectedStatus()"
               (ngModelChange)="onStatusChange($event)"
               aria-label="Filter status stok"
-              class="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-sm text-[#0F172A] focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
+              class="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-sm text-[#0F172A] transition-colors focus:border-[#059669] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#059669]/15"
             >
               <option value="all">Semua Stok</option>
               <option value="low_stock">Stok Menipis (&lt; 5)</option>
@@ -153,13 +153,7 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
             <div
               class="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] text-slate-400"
             >
-              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                />
-              </svg>
+              <lucide-icon [img]="PackageIcon" [size]="22" [strokeWidth]="1.5" />
             </div>
             <h2 class="text-sm font-bold text-[#0F172A]">
               {{ hasActiveFilters() ? 'Tidak ada produk yang cocok' : 'Belum ada produk terdaftar' }}
@@ -176,7 +170,7 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
                 <button
                   type="button"
                   (click)="resetFilters()"
-                  class="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  class="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-[0.98]"
                 >
                   Reset Filter
                 </button>
@@ -184,17 +178,18 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
                 <button
                   type="button"
                   (click)="openCreateDrawer()"
-                  class="rounded-xl bg-[#059669] px-4 py-2 text-xs font-semibold text-white hover:bg-[#047857]"
+                  class="inline-flex items-center gap-1.5 rounded-xl bg-[#059669] px-4 py-2 text-xs font-semibold text-white transition-all duration-150 hover:bg-[#047857] active:scale-[0.98]"
                 >
-                  + Tambah Produk
+                  <lucide-icon [img]="PlusIcon" [size]="14" [strokeWidth]="2" />
+                  Tambah Produk
                 </button>
               }
             </div>
           </div>
         } @else {
-          <div class="overflow-x-auto">
+          <div class="thin-scrollbar overflow-x-auto">
             <table class="min-w-full divide-y divide-[#E2E8F0] text-left text-sm">
-              <thead class="bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <thead class="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th scope="col" class="px-5 py-3.5">Produk</th>
                   <th scope="col" class="px-4 py-3.5">Kategori</th>
@@ -206,7 +201,7 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
               </thead>
               <tbody class="divide-y divide-[#E2E8F0] bg-white">
                 @for (product of products(); track product.id) {
-                  <tr class="transition-colors hover:bg-[#F8FAFC]/80">
+                  <tr class="transition-colors hover:bg-slate-50/70">
                     <!-- Thumbnail + Name & SKU -->
                     <td class="px-5 py-3.5">
                       <div class="flex items-center gap-3.5">
@@ -220,13 +215,7 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
                           <div
                             class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-slate-400"
                           >
-                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                              <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Z"
-                              />
-                            </svg>
+                            <lucide-icon [img]="ImageIcon" [size]="18" [strokeWidth]="1.5" />
                           </div>
                         }
 
@@ -240,7 +229,7 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
                     <!-- Category Pill -->
                     <td class="px-4 py-3.5 whitespace-nowrap">
                       <span
-                        class="inline-flex items-center rounded-full border border-[#E2E8F0] bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-700"
+                        class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700"
                       >
                         {{ product.category?.name ?? 'Tanpa Kategori' }}
                       </span>
@@ -260,14 +249,14 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
                     <td class="px-4 py-3.5 whitespace-nowrap">
                       @if (product.stock < 5) {
                         <span
-                          class="tabular-nums inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700"
+                          class="tabular-nums inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/20"
                         >
-                          <span class="h-1.5 w-1.5 rounded-full bg-red-600"></span>
+                          <span class="h-1.5 w-1.5 rounded-full bg-rose-600"></span>
                           {{ product.stock }} pcs
                         </span>
                       } @else {
                         <span
-                          class="tabular-nums inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-0.5 text-xs font-semibold text-slate-700"
+                          class="tabular-nums inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700"
                         >
                           {{ product.stock }} pcs
                         </span>
@@ -278,43 +267,49 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
                     <td class="px-4 py-3.5 whitespace-nowrap">
                       @if (product.is_active) {
                         <span
-                          class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-[#059669]"
+                          class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20"
                         >
-                          <span class="h-1.5 w-1.5 rounded-full bg-[#059669]"></span>
+                          <span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
                           Aktif
                         </span>
                       } @else {
                         <span
-                          class="inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-500"
+                          class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700"
                         >
                           Nonaktif
                         </span>
                       }
                     </td>
 
-                    <!-- Actions -->
+                    <!-- Icon Actions with Tooltips -->
                     <td class="px-5 py-3.5 text-right whitespace-nowrap">
                       <div class="inline-flex items-center justify-end gap-1.5">
                         <button
                           type="button"
                           (click)="openStockModal(product)"
-                          class="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-[#059669]"
+                          title="Sesuaikan Stok"
+                          aria-label="Sesuaikan Stok"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-slate-600 transition-all duration-150 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 active:scale-[0.98]"
                         >
-                          Sesuaikan Stok
+                          <lucide-icon [img]="BoxesIcon" [size]="15" [strokeWidth]="1.75" />
                         </button>
                         <button
                           type="button"
                           (click)="openEditDrawer(product)"
-                          class="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50"
+                          title="Edit Produk"
+                          aria-label="Edit Produk"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-slate-600 transition-all duration-150 hover:border-slate-300 hover:bg-slate-100 hover:text-[#0F172A] active:scale-[0.98]"
                         >
-                          Edit
+                          <lucide-icon [img]="PencilIcon" [size]="15" [strokeWidth]="1.75" />
                         </button>
                         <button
                           type="button"
                           (click)="confirmDeleteProduct.set(product)"
-                          class="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-red-600 transition-colors hover:border-red-200 hover:bg-red-50"
+                          title="Hapus Produk"
+                          aria-label="Hapus Produk"
+                          class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-white text-slate-500 transition-all duration-150 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-[0.98]"
                         >
-                          Hapus
+                          <lucide-icon [img]="Trash2Icon" [size]="15" [strokeWidth]="1.75" />
                         </button>
                       </div>
                     </td>
@@ -354,11 +349,11 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
     <!-- Delete Confirmation Modal -->
     @if (confirmDeleteProduct(); as target) {
       <div
-        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4 backdrop-blur-[1px]"
+        class="animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
         (click)="onDeleteBackdropClick($event)"
       >
         <div
-          class="w-full max-w-sm rounded-2xl border border-[#E2E8F0] bg-white p-6"
+          class="animate-scale-in w-full max-w-sm rounded-2xl border border-[#E2E8F0] bg-white p-6"
           role="dialog"
           aria-modal="true"
         >
@@ -372,7 +367,7 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
             <button
               type="button"
               (click)="confirmDeleteProduct.set(null)"
-              class="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              class="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-all duration-150 hover:bg-slate-50 active:scale-[0.98]"
             >
               Batal
             </button>
@@ -380,7 +375,7 @@ import { StockAdjustmentModalComponent } from './stock-adjustment-modal.componen
               type="button"
               (click)="executeDelete(target)"
               [disabled]="isDeleting()"
-              class="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-55"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition-all duration-150 hover:bg-rose-700 active:scale-[0.98] disabled:opacity-55"
             >
               @if (isDeleting()) {
                 <app-loading-spinner size="sm" label="Memproses..." />
@@ -399,6 +394,15 @@ export class ProductsComponent implements OnInit {
   private readonly categoryService = inject(CategoryService);
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly TagsIcon = Tags;
+  protected readonly PlusIcon = Plus;
+  protected readonly SearchIcon = Search;
+  protected readonly PackageIcon = Package;
+  protected readonly ImageIcon = ImageIcon;
+  protected readonly BoxesIcon = Boxes;
+  protected readonly PencilIcon = Pencil;
+  protected readonly Trash2Icon = Trash2;
 
   private readonly searchSubject = new Subject<string>();
 
