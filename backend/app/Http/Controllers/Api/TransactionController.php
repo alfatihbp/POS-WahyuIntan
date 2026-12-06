@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TransactionController extends Controller
 {
@@ -193,6 +194,118 @@ class TransactionController extends Controller
         });
 
         return $this->successResponse($transaction, 'Transaction completed successfully.', 201);
+    }
+
+    /**
+     * Void a completed transaction inside a DB transaction and restore product stock.
+     */
+    public function void(Request $request, Transaction $transaction): JsonResponse
+    {
+        $userId = $request->user()->id;
+
+        $voidedTransaction = DB::transaction(function () use ($transaction, $userId): Transaction {
+            $lockedTransaction = Transaction::query()
+                ->with('items')
+                ->where('id', $transaction->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedTransaction->status === 'void') {
+                throw new HttpResponseException(
+                    $this->errorResponse('Transaksi ini sudah berstatus void.', 422)
+                );
+            }
+
+            $lockedTransaction->update(['status' => 'void']);
+
+            $items = $lockedTransaction->items->sortBy('product_id');
+            foreach ($items as $item) {
+                $product = Product::query()
+                    ->where('id', $item->product_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($product) {
+                    $product->update([
+                        'stock' => $product->stock + $item->quantity,
+                    ]);
+                }
+
+                StockMutation::query()->create([
+                    'product_id' => $item->product_id,
+                    'user_id' => $userId,
+                    'type' => 'in',
+                    'quantity' => $item->quantity,
+                    'note' => 'Void '.$lockedTransaction->invoice_number,
+                ]);
+            }
+
+            return $lockedTransaction->fresh(['items', 'user:id,name,email,role']);
+        });
+
+        return $this->successResponse($voidedTransaction, 'Transaction voided successfully.');
+    }
+
+    /**
+     * Export sales transactions as a downloadable CSV report.
+     */
+    public function export(Request $request): StreamedResponse
+    {
+        $startDate = trim((string) $request->query('start_date', ''));
+        $endDate = trim((string) $request->query('end_date', ''));
+        $search = trim((string) $request->query('search', ''));
+
+        $transactions = Transaction::query()
+            ->with('user:id,name')
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->where('invoice_number', 'like', "%{$search}%");
+            })
+            ->when($startDate !== '', function ($q) use ($startDate): void {
+                $q->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($endDate !== '', function ($q) use ($endDate): void {
+                $q->whereDate('created_at', '<=', $endDate);
+            })
+            ->orderByDesc('id')
+            ->get();
+
+        $filename = 'laporan-transaksi-'.now()->format('Ymd-His').'.csv';
+
+        return response()->streamDownload(function () use ($transactions): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, [
+                'Invoice',
+                'Tanggal',
+                'Kasir',
+                'Metode Bayar',
+                'Subtotal',
+                'Diskon',
+                'Grand Total',
+                'Status',
+            ]);
+
+            foreach ($transactions as $transaction) {
+                fputcsv($handle, [
+                    $transaction->invoice_number,
+                    $transaction->created_at?->format('Y-m-d H:i:s') ?? '',
+                    $transaction->user?->name ?? '-',
+                    strtoupper($transaction->payment_method),
+                    $transaction->subtotal,
+                    $transaction->discount,
+                    $transaction->grand_total,
+                    $transaction->status,
+                ]);
+            }
+
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 
     /**

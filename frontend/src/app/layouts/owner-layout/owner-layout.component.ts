@@ -6,7 +6,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 
 interface OwnerMenuItem {
   label: string;
-  route: string | null;
+  route: string;
   icon: 'dashboard' | 'products' | 'transactions' | 'cashiers';
 }
 
@@ -15,18 +15,18 @@ interface OwnerMenuItem {
   standalone: true,
   imports: [RouterOutlet, RouterLink, RouterLinkActive, LoadingSpinnerComponent],
   template: `
-    <div class="min-h-screen bg-[#F8FAFC] text-[#0F172A] lg:flex">
+    <div class="min-h-screen bg-[#F8FAFC] text-[#0F172A] lg:flex print:block print:bg-white">
       <!-- Mobile backdrop -->
       @if (mobileMenuOpen()) {
         <div
-          class="fixed inset-0 z-30 bg-slate-900/20 backdrop-blur-[1px] lg:hidden"
+          class="fixed inset-0 z-30 bg-slate-900/20 backdrop-blur-[1px] lg:hidden print:hidden"
           (click)="closeMobileMenu()"
         ></div>
       }
 
       <!-- Sidebar -->
       <aside
-        class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#E2E8F0] bg-white transition-transform duration-200 lg:static lg:translate-x-0"
+        class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#E2E8F0] bg-white transition-transform duration-200 lg:static lg:translate-x-0 print:hidden"
         [class.-translate-x-full]="!mobileMenuOpen()"
         [class.translate-x-0]="mobileMenuOpen()"
       >
@@ -60,83 +60,55 @@ interface OwnerMenuItem {
 
         <!-- Navigation Menu -->
         <nav class="flex-1 space-y-1 p-3" aria-label="Menu Owner">
-          @for (item of menuItems; track item.label) {
-            @if (item.route) {
-              <a
-                [routerLink]="item.route"
-                routerLinkActive="bg-emerald-50/80 text-[#059669] border-emerald-200/70"
-                (click)="closeMobileMenu()"
-                class="flex items-center gap-3 rounded-xl border border-transparent px-3.5 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-[#0F172A]"
-              >
-                <span class="shrink-0">
-                  @switch (item.icon) {
-                    @case ('dashboard') {
-                      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-                        />
-                      </svg>
-                    }
-                    @case ('products') {
-                      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                        />
-                      </svg>
-                    }
+          @for (item of menuItems; track item.route) {
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="bg-emerald-50/80 text-[#059669] border-emerald-200/70"
+              (click)="closeMobileMenu()"
+              class="flex items-center gap-3 rounded-xl border border-transparent px-3.5 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-[#0F172A]"
+            >
+              <span class="shrink-0">
+                @switch (item.icon) {
+                  @case ('dashboard') {
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+                      />
+                    </svg>
                   }
-                </span>
-                <span class="flex-1">{{ item.label }}</span>
-              </a>
-            } @else {
-              <button
-                type="button"
-                (click)="notifyUpcoming(item.label)"
-                class="flex w-full items-center gap-3 rounded-xl border border-transparent px-3.5 py-2.5 text-left text-sm font-medium text-slate-500 transition-colors hover:bg-slate-50 hover:text-slate-700"
-              >
-                <span class="shrink-0">
-                  @switch (item.icon) {
-                    @case ('products') {
-                      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
-                        />
-                      </svg>
-                    }
-                    @case ('transactions') {
-                      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                        />
-                      </svg>
-                    }
-                    @case ('cashiers') {
-                      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                          d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
-                        />
-                      </svg>
-                    }
+                  @case ('products') {
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+                      />
+                    </svg>
                   }
-                </span>
-                <span class="flex-1">{{ item.label }}</span>
-                <span
-                  class="rounded-md border border-[#E2E8F0] bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400"
-                >
-                  Soon
-                </span>
-              </button>
-            }
+                  @case ('transactions') {
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                      />
+                    </svg>
+                  }
+                  @case ('cashiers') {
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"
+                      />
+                    </svg>
+                  }
+                }
+              </span>
+              <span class="flex-1">{{ item.label }}</span>
+            </a>
           }
         </nav>
 
@@ -179,7 +151,7 @@ interface OwnerMenuItem {
       <div class="flex min-w-0 flex-1 flex-col">
         <!-- Mobile Header -->
         <header
-          class="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[#E2E8F0] bg-white px-4 lg:hidden"
+          class="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[#E2E8F0] bg-white px-4 lg:hidden print:hidden"
         >
           <button
             type="button"
@@ -198,7 +170,7 @@ interface OwnerMenuItem {
           </span>
         </header>
 
-        <main class="flex-1 p-4 sm:p-6 lg:p-8">
+        <main class="flex-1 p-4 sm:p-6 lg:p-8 print:p-0">
           <router-outlet />
         </main>
       </div>
@@ -215,17 +187,12 @@ export class OwnerLayoutComponent {
   protected readonly menuItems: OwnerMenuItem[] = [
     { label: 'Dashboard', route: '/owner/dashboard', icon: 'dashboard' },
     { label: 'Produk & Stok', route: '/owner/products', icon: 'products' },
-    { label: 'Laporan Transaksi', route: null, icon: 'transactions' },
-    { label: 'Manajemen Kasir', route: null, icon: 'cashiers' },
+    { label: 'Laporan Transaksi', route: '/owner/transactions', icon: 'transactions' },
+    { label: 'Manajemen Kasir', route: '/owner/cashiers', icon: 'cashiers' },
   ];
 
   protected closeMobileMenu(): void {
     this.mobileMenuOpen.set(false);
-  }
-
-  protected notifyUpcoming(label: string): void {
-    this.closeMobileMenu();
-    this.toastService.info(`Halaman "${label}" sedang disiapkan pada tahap berikutnya.`);
   }
 
   protected onLogout(): void {

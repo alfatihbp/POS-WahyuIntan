@@ -21,3 +21,10 @@ export interface LoginResponseData {
   token_type: string;
   user: User;
 }
+
+export interface CashierUpsertPayload {
+  name: string;
+  email: string;
+  password?: string;
+  is_active: boolean;
+}

@@ -44,6 +44,20 @@ export const routes: Routes = [
             (m) => m.ProductsComponent,
           ),
       },
+      {
+        path: 'transactions',
+        loadComponent: () =>
+          import('./features/owner/transactions/transactions.component').then(
+            (m) => m.TransactionsComponent,
+          ),
+      },
+      {
+        path: 'cashiers',
+        loadComponent: () =>
+          import('./features/owner/cashiers/cashiers.component').then(
+            (m) => m.CashiersComponent,
+          ),
+      },
     ],
   },
   {
