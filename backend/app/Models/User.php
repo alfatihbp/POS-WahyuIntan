@@ -70,4 +70,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(StockMutation::class);
     }
+
+    /**
+     * Get the cashier shifts opened by the user.
+     */
+    public function shifts(): HasMany
+    {
+        return $this->hasMany(CashierShift::class);
+    }
 }

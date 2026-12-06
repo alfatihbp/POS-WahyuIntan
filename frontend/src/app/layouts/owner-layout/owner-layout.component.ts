@@ -1,12 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
+  Clock,
   LayoutDashboard,
   LogOut,
   LucideAngularModule,
   Menu,
   Package,
   ReceiptText,
+  Settings,
   Store,
   Users,
   X,
@@ -164,7 +166,9 @@ export class OwnerLayoutComponent {
     { label: 'Dashboard', route: '/owner/dashboard', icon: LayoutDashboard },
     { label: 'Produk & Stok', route: '/owner/products', icon: Package },
     { label: 'Laporan Transaksi', route: '/owner/transactions', icon: ReceiptText },
+    { label: 'Riwayat Shift', route: '/owner/shifts', icon: Clock },
     { label: 'Manajemen Kasir', route: '/owner/cashiers', icon: Users },
+    { label: 'Pengaturan', route: '/owner/settings', icon: Settings },
   ];
 
   protected closeMobileMenu(): void {

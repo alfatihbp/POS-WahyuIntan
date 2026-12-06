@@ -3,6 +3,7 @@ import { RouterLink, RouterOutlet } from '@angular/router';
 import {
   Clock,
   LayoutDashboard,
+  Lock,
   LogOut,
   LucideAngularModule,
   PauseCircle,
@@ -10,6 +11,8 @@ import {
 } from 'lucide-angular';
 import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
+import { SettingService } from '../../core/services/setting.service';
+import { ShiftService } from '../../core/services/shift.service';
 import { ToastService } from '../../core/services/toast.service';
 import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner.component';
 
@@ -30,27 +33,51 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
               <lucide-icon [img]="StoreIcon" [size]="16" [strokeWidth]="1.75" />
             </div>
             <div class="flex items-center gap-2">
-              <span class="text-sm font-bold tracking-tight text-[#0F172A]">POS Wahyu Intan</span>
-              <span
-                class="hidden rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 sm:inline-flex"
-              >
-                Kasir
+              <span class="text-sm font-bold tracking-tight text-[#0F172A]">
+                {{ settingService.setting()?.store_name || 'POS Wahyu Intan' }}
               </span>
+              @if (shiftService.activeShift()) {
+                <span
+                  class="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 sm:inline-flex"
+                >
+                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-600"></span>
+                  Shift Aktif
+                </span>
+              } @else {
+                <span
+                  class="hidden rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 sm:inline-flex"
+                >
+                  Kasir
+                </span>
+              }
             </div>
 
-            @if (authService.userRole() === 'owner') {
+            @if (authService.currentUser()?.role === 'owner') {
               <a
                 routerLink="/owner/dashboard"
-                class="ml-1 hidden items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition-all duration-150 hover:border-emerald-300 hover:text-[#059669] active:scale-[0.98] md:inline-flex"
+                title="Kembali ke Dashboard Owner"
+                class="ml-1 inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-all duration-150 hover:border-emerald-300 hover:bg-emerald-50/50 hover:text-[#059669] active:scale-[0.98]"
               >
                 <lucide-icon [img]="LayoutDashboardIcon" [size]="13" [strokeWidth]="1.75" />
-                Dashboard Owner
+                <span class="hidden sm:inline">Kembali ke Dashboard</span>
+                <span class="sm:hidden">Dashboard</span>
               </a>
             }
           </div>
 
-          <!-- Right: Held Orders, Cashier Info, Clock & Logout -->
-          <div class="flex items-center gap-2 sm:gap-3">
+          <!-- Right: Held Orders, Shift Controls, Cashier Info, Clock & Logout -->
+          <div class="flex items-center gap-2 sm:gap-2.5">
+            @if (shiftService.activeShift()) {
+              <button
+                type="button"
+                (click)="onOpenCloseShift()"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-all duration-150 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 active:scale-[0.98]"
+              >
+                <lucide-icon [img]="LockIcon" [size]="13" [strokeWidth]="1.75" />
+                <span class="hidden sm:inline">Tutup Shift</span>
+              </button>
+            }
+
             <button
               type="button"
               (click)="cartService.openHeldDrawer()"
@@ -64,7 +91,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
               [class.hover:bg-slate-50]="cartService.heldOrdersCount() === 0"
             >
               <lucide-icon [img]="PauseCircleIcon" [size]="14" [strokeWidth]="1.75" />
-              <span class="hidden sm:inline">Pesanan Ditahan</span>
+              <span class="hidden md:inline">Ditahan</span>
               <span
                 class="tabular-nums inline-flex h-4 min-w-[1.125rem] items-center justify-center rounded-full px-1 text-[10px] font-bold"
                 [class.bg-amber-600]="cartService.heldOrdersCount() > 0"
@@ -76,7 +103,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
               </span>
             </button>
 
-            <div class="hidden items-center gap-2 rounded-xl bg-slate-50 px-2.5 py-1.5 sm:flex">
+            <div class="hidden items-center gap-2 rounded-xl bg-slate-50 px-2.5 py-1.5 lg:flex">
               <span class="h-1.5 w-1.5 rounded-full bg-[#059669]"></span>
               <span class="text-xs font-semibold text-[#0F172A]">
                 {{ authService.currentUser()?.name ?? 'Kasir' }}
@@ -84,7 +111,7 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
             </div>
 
             <div
-              class="tabular-nums hidden items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 md:inline-flex"
+              class="tabular-nums hidden items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 xl:inline-flex"
               aria-label="Waktu saat ini"
             >
               <lucide-icon [img]="ClockIcon" [size]="13" [strokeWidth]="1.75" class="text-slate-400" />
@@ -118,11 +145,14 @@ import { LoadingSpinnerComponent } from '../../shared/components/loading-spinner
 export class PosLayoutComponent {
   protected readonly authService = inject(AuthService);
   protected readonly cartService = inject(CartService);
+  protected readonly shiftService = inject(ShiftService);
+  protected readonly settingService = inject(SettingService);
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly StoreIcon = Store;
   protected readonly LayoutDashboardIcon = LayoutDashboard;
+  protected readonly LockIcon = Lock;
   protected readonly PauseCircleIcon = PauseCircle;
   protected readonly ClockIcon = Clock;
   protected readonly LogOutIcon = LogOut;
@@ -138,6 +168,17 @@ export class PosLayoutComponent {
     this.destroyRef.onDestroy(() => clearInterval(timerId));
   }
 
+  protected onOpenCloseShift(): void {
+    this.shiftService.fetchCurrentShift().subscribe({
+      next: () => {
+        this.shiftService.openCloseShiftModal();
+      },
+      error: () => {
+        this.shiftService.openCloseShiftModal();
+      },
+    });
+  }
+
   protected onLogout(): void {
     if (this.isLoggingOut()) {
       return;
@@ -147,6 +188,7 @@ export class PosLayoutComponent {
     this.authService.logout().subscribe({
       complete: () => {
         this.isLoggingOut.set(false);
+        this.shiftService.clearShiftState();
         this.toastService.info('Sesi kasir telah berakhir.');
       },
     });

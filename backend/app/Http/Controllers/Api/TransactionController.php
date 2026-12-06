@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\CashierShift;
 use App\Models\Product;
 use App\Models\StockMutation;
 use App\Models\Transaction;
@@ -149,10 +150,16 @@ class TransactionController extends Controller
 
             $changeAmount = $paymentMethod === 'cash' ? ($amountPaid - $grandTotal) : 0;
             $invoiceNumber = $this->generateInvoiceNumber();
+            $activeShift = CashierShift::query()
+                ->where('user_id', $userId)
+                ->where('status', 'open')
+                ->latest('id')
+                ->first();
 
             $createdTransaction = Transaction::query()->create([
                 'invoice_number' => $invoiceNumber,
                 'user_id' => $userId,
+                'shift_id' => $activeShift?->id,
                 'subtotal' => $subtotal,
                 'discount' => $discount,
                 'tax' => $tax,

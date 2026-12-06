@@ -1,21 +1,39 @@
-import { Component, input } from '@angular/core';
+import { Component, inject, input, OnInit } from '@angular/core';
 import { PaymentMethod, Transaction } from '../../../core/models/transaction.model';
+import { SettingService } from '../../../core/services/setting.service';
 
 @Component({
   selector: 'app-receipt-print',
   standalone: true,
   template: `
     @if (transaction(); as trx) {
+      @let store = settingService.setting();
       <div
         id="thermal-receipt-print-area"
         class="mx-auto w-full max-w-[300px] rounded-xl border border-[#E2E8F0] bg-white p-4 font-mono text-[12px] leading-relaxed text-[#0F172A]"
       >
         <!-- Store Header -->
         <div class="border-b border-dashed border-slate-300 pb-3 text-center">
-          <p class="text-sm font-bold tracking-wide uppercase">POS Wahyu Intan</p>
-          <p class="mt-0.5 text-[11px] text-slate-500 print:text-black">
-            Struk Pembayaran Resmi
+          @if (store?.logo_url) {
+            <img
+              [src]="store?.logo_url"
+              [alt]="store?.store_name ?? 'Logo Toko'"
+              class="mx-auto mb-2 h-11 w-11 rounded-lg object-contain"
+            />
+          }
+          <p class="text-sm font-bold tracking-wide uppercase">
+            {{ store?.store_name || 'POS Wahyu Intan' }}
           </p>
+          @if (store?.address) {
+            <p class="mt-0.5 text-[11px] text-slate-500 print:text-black">
+              {{ store?.address }}
+            </p>
+          }
+          @if (store?.phone) {
+            <p class="tabular-nums text-[11px] text-slate-500 print:text-black">
+              Telp: {{ store?.phone }}
+            </p>
+          }
         </div>
 
         <!-- Transaction Metadata -->
@@ -93,15 +111,23 @@ import { PaymentMethod, Transaction } from '../../../core/models/transaction.mod
 
         <!-- Footer -->
         <div class="pt-3 text-center text-[11px] text-slate-500 print:text-black">
-          <p class="font-semibold">Terima kasih atas kunjungan Anda</p>
-          <p>Barang yang sudah dibeli tidak dapat ditukar</p>
+          <p class="font-semibold">
+            {{ store?.receipt_footer || 'Terima kasih telah berbelanja!' }}
+          </p>
         </div>
       </div>
     }
   `,
 })
-export class ReceiptPrintComponent {
+export class ReceiptPrintComponent implements OnInit {
+  protected readonly settingService = inject(SettingService);
   readonly transaction = input<Transaction | null>(null);
+
+  ngOnInit(): void {
+    if (!this.settingService.setting()) {
+      this.settingService.loadSettings().subscribe({ error: () => undefined });
+    }
+  }
 
   protected formatRupiah(amount: number): string {
     return new Intl.NumberFormat('id-ID', {

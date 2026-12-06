@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\StoreSetting;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -150,5 +151,17 @@ class DatabaseSeeder extends Seeder
                 ]
             );
         }
+
+        StoreSetting::query()->firstOrCreate(
+            [],
+            [
+                'store_name' => 'POS Wahyu Intan',
+                'address' => null,
+                'phone' => null,
+                'receipt_footer' => 'Terima kasih telah berbelanja!',
+                'tax_percentage' => 0,
+                'logo_url' => null,
+            ]
+        );
     }
 }

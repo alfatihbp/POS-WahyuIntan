@@ -19,6 +19,7 @@ class Transaction extends Model
     protected $fillable = [
         'invoice_number',
         'user_id',
+        'shift_id',
         'subtotal',
         'discount',
         'tax',
@@ -52,6 +53,14 @@ class Transaction extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the cashier shift that this transaction belongs to.
+     */
+    public function shift(): BelongsTo
+    {
+        return $this->belongsTo(CashierShift::class, 'shift_id');
     }
 
     /**

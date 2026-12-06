@@ -32,14 +32,23 @@ import { Transaction } from '../../core/models/transaction.model';
 import { CartService, HeldOrder } from '../../core/services/cart.service';
 import { CategoryService } from '../../core/services/category.service';
 import { ProductService } from '../../core/services/product.service';
+import { SettingService } from '../../core/services/setting.service';
+import { ShiftService } from '../../core/services/shift.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ReceiptPrintComponent } from '../../shared/components/receipt-print/receipt-print.component';
 import { PaymentModalComponent } from './payment-modal.component';
+import { ShiftModalsComponent } from './shift-modals.component';
 
 @Component({
   selector: 'app-pos',
   standalone: true,
-  imports: [FormsModule, LucideAngularModule, PaymentModalComponent, ReceiptPrintComponent],
+  imports: [
+    FormsModule,
+    LucideAngularModule,
+    PaymentModalComponent,
+    ReceiptPrintComponent,
+    ShiftModalsComponent,
+  ],
   template: `
     <!-- Split-Screen ~68% Katalog / ~32% Keranjang -->
     <div class="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[68fr_32fr] print:hidden">
@@ -375,6 +384,15 @@ import { PaymentModalComponent } from './payment-modal.component';
               </span>
             </div>
 
+            @if (cartService.taxPercentage() > 0 || cartService.tax() > 0) {
+              <div class="flex items-center justify-between text-xs text-slate-500">
+                <span>Pajak ({{ cartService.taxPercentage() }}%)</span>
+                <span class="tabular-nums font-semibold text-[#0F172A]">
+                  {{ formatRupiah(cartService.tax()) }}
+                </span>
+              </div>
+            }
+
             <div
               class="flex items-center justify-between border-t border-[#E2E8F0] pt-2.5 text-base font-extrabold text-[#0F172A]"
             >
@@ -591,6 +609,9 @@ import { PaymentModalComponent } from './payment-modal.component';
       (completed)="onTransactionCompleted($event)"
     />
 
+    <!-- Shift Open & Close Modals -->
+    <app-shift-modals />
+
     <!-- Transaction Success & Thermal Receipt Modal -->
     @if (completedTransaction(); as receiptTrx) {
       <div
@@ -651,6 +672,8 @@ import { PaymentModalComponent } from './payment-modal.component';
 export class PosComponent implements OnInit {
   private readonly productService = inject(ProductService);
   private readonly categoryService = inject(CategoryService);
+  private readonly settingService = inject(SettingService);
+  private readonly shiftService = inject(ShiftService);
   private readonly toastService = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly cartService = inject(CartService);
@@ -708,6 +731,8 @@ export class PosComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.loadStoreSettings();
+    this.loadCurrentShift();
     this.loadCategories();
     this.loadProducts();
   }
@@ -717,6 +742,10 @@ export class PosComponent implements OnInit {
     if (event.key === 'Escape') {
       if (this.paymentModalOpen()) {
         this.paymentModalOpen.set(false);
+        return;
+      }
+      if (this.shiftService.closeModalOpen()) {
+        this.shiftService.dismissCloseShiftModal();
         return;
       }
       if (this.holdPromptOpen()) {
@@ -735,8 +764,10 @@ export class PosComponent implements OnInit {
 
     if (event.key === 'F2') {
       if (
+        this.shiftService.activeShift() &&
         this.cartService.items().length > 0 &&
         !this.paymentModalOpen() &&
+        !this.shiftService.closeModalOpen() &&
         !this.holdPromptOpen() &&
         !this.cartService.heldDrawerOpen() &&
         !this.completedTransaction()
@@ -847,6 +878,7 @@ export class PosComponent implements OnInit {
     this.completedTransaction.set(transaction);
     this.cartService.clear();
     this.loadProducts();
+    this.shiftService.fetchCurrentShift().subscribe({ error: () => undefined });
   }
 
   protected onPrintReceipt(): void {
@@ -873,6 +905,23 @@ export class PosComponent implements OnInit {
       minute: '2-digit',
       hour12: false,
     }).format(new Date(isoString));
+  }
+
+  private loadStoreSettings(): void {
+    this.settingService.loadSettings().subscribe({
+      next: (response) => {
+        this.cartService.setTaxPercentage(response.data?.tax_percentage ?? 0);
+      },
+      error: () => undefined,
+    });
+  }
+
+  private loadCurrentShift(): void {
+    this.shiftService.fetchCurrentShift().subscribe({
+      error: () => {
+        this.toastService.error('Gagal memeriksa status shift kasir.');
+      },
+    });
   }
 
   private loadCategories(): void {

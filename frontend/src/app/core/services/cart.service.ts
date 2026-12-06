@@ -28,12 +28,13 @@ export class CartService {
   private readonly memoryFallback = new Map<string, string>();
   private readonly _items = signal<CartItem[]>([]);
   private readonly _rawDiscount = signal<number>(0);
-  private readonly _tax = signal<number>(0);
+  private readonly _taxPercentage = signal<number>(0);
+  private readonly _manualTax = signal<number | null>(null);
   private readonly _heldOrders = signal<HeldOrder[]>(this.loadHeldOrders());
   private readonly _heldDrawerOpen = signal<boolean>(false);
 
   readonly items = this._items.asReadonly();
-  readonly tax = this._tax.asReadonly();
+  readonly taxPercentage = this._taxPercentage.asReadonly();
   readonly heldOrders = this._heldOrders.asReadonly();
   readonly heldOrdersCount = computed(() => this._heldOrders().length);
   readonly heldDrawerOpen = this._heldDrawerOpen.asReadonly();
@@ -50,8 +51,21 @@ export class CartService {
     Math.min(Math.max(0, this._rawDiscount()), this.subtotal()),
   );
 
+  readonly tax = computed(() => {
+    const manual = this._manualTax();
+    if (manual !== null) {
+      return manual;
+    }
+    const pct = this._taxPercentage();
+    if (pct <= 0) {
+      return 0;
+    }
+    const taxableBase = Math.max(0, this.subtotal() - this.discount());
+    return Math.round(taxableBase * (pct / 100));
+  });
+
   readonly grandTotal = computed(() =>
-    Math.max(0, this.subtotal() - this.discount() + this._tax()),
+    Math.max(0, this.subtotal() - this.discount() + this.tax()),
   );
 
   addItem(product: Product): CartMutationResult {
@@ -128,9 +142,14 @@ export class CartService {
     this._rawDiscount.set(normalized);
   }
 
+  setTaxPercentage(percentage: number): void {
+    const normalized = Number.isFinite(percentage) ? Math.max(0, Math.min(100, percentage)) : 0;
+    this._taxPercentage.set(normalized);
+  }
+
   setTax(amount: number): void {
     const normalized = Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0;
-    this._tax.set(normalized);
+    this._manualTax.set(normalized);
   }
 
   getItemQuantity(productId: number): number {
@@ -151,7 +170,7 @@ export class CartService {
       label: trimmedLabel || `Pesanan #${orderNumber}`,
       items: currentItems.map((item) => ({ ...item })),
       discount: this.discount(),
-      tax: this._tax(),
+      tax: this.tax(),
       subtotal: this.subtotal(),
       grandTotal: this.grandTotal(),
       totalItems: this.totalItems(),
@@ -188,7 +207,11 @@ export class CartService {
 
     this._items.set(restoredItems);
     this._rawDiscount.set(target.discount);
-    this._tax.set(target.tax);
+    if (this._taxPercentage() <= 0 && target.tax > 0) {
+      this._manualTax.set(target.tax);
+    } else {
+      this._manualTax.set(null);
+    }
 
     this.removeHeldOrder(id);
     return target;
@@ -216,7 +239,7 @@ export class CartService {
   clear(): void {
     this._items.set([]);
     this._rawDiscount.set(0);
-    this._tax.set(0);
+    this._manualTax.set(null);
   }
 
   private getStorage(): Storage | null {

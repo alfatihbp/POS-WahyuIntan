@@ -58,6 +58,20 @@ export const routes: Routes = [
             (m) => m.CashiersComponent,
           ),
       },
+      {
+        path: 'shifts',
+        loadComponent: () =>
+          import('./features/owner/shifts/shifts.component').then(
+            (m) => m.ShiftsComponent,
+          ),
+      },
+      {
+        path: 'settings',
+        loadComponent: () =>
+          import('./features/owner/settings/settings.component').then(
+            (m) => m.SettingsComponent,
+          ),
+      },
     ],
   },
   {

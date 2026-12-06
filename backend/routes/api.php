@@ -5,6 +5,8 @@ use App\Http\Controllers\Api\CashierController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\ShiftController;
+use App\Http\Controllers\Api\StoreSettingController;
 use App\Http\Controllers\Api\TransactionController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +19,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::middleware('role:owner,cashier')->group(function (): void {
         Route::get('/categories', [CategoryController::class, 'index']);
         Route::get('/products', [ProductController::class, 'index']);
+        Route::get('/settings', [StoreSettingController::class, 'show']);
+
+        Route::get('/shifts/current', [ShiftController::class, 'current']);
+        Route::post('/shifts/open', [ShiftController::class, 'open']);
+        Route::post('/shifts/close', [ShiftController::class, 'close']);
 
         Route::get('/transactions', [TransactionController::class, 'index']);
         Route::get('/transactions/{transaction}', [TransactionController::class, 'show']);
@@ -26,6 +33,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::middleware('role:owner')->group(function (): void {
         Route::get('/owner/dashboard', [DashboardController::class, 'index']);
         Route::get('/owner/transactions/export', [TransactionController::class, 'export']);
+        Route::get('/owner/shifts', [ShiftController::class, 'index']);
+
+        Route::post('/settings', [StoreSettingController::class, 'update']);
+        Route::put('/settings', [StoreSettingController::class, 'update']);
 
         Route::post('/transactions/{transaction}/void', [TransactionController::class, 'void']);
 

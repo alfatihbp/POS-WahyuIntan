@@ -21,6 +21,7 @@ export interface Transaction {
   id: number;
   invoice_number: string;
   user_id: number;
+  shift_id?: number | null;
   subtotal: number;
   discount: number;
   tax: number;
