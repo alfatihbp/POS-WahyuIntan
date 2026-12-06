@@ -37,6 +37,13 @@ export const routes: Routes = [
             (m) => m.DashboardComponent,
           ),
       },
+      {
+        path: 'products',
+        loadComponent: () =>
+          import('./features/owner/products/products.component').then(
+            (m) => m.ProductsComponent,
+          ),
+      },
     ],
   },
   {

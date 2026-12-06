@@ -79,6 +79,15 @@ interface OwnerMenuItem {
                         />
                       </svg>
                     }
+                    @case ('products') {
+                      <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+                        />
+                      </svg>
+                    }
                   }
                 </span>
                 <span class="flex-1">{{ item.label }}</span>
@@ -205,7 +214,7 @@ export class OwnerLayoutComponent {
 
   protected readonly menuItems: OwnerMenuItem[] = [
     { label: 'Dashboard', route: '/owner/dashboard', icon: 'dashboard' },
-    { label: 'Produk & Stok', route: null, icon: 'products' },
+    { label: 'Produk & Stok', route: '/owner/products', icon: 'products' },
     { label: 'Laporan Transaksi', route: null, icon: 'transactions' },
     { label: 'Manajemen Kasir', route: null, icon: 'cashiers' },
   ];
